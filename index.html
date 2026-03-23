@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cagabrasileirão</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: linear-gradient(135deg,#141e30,#243b55);
+    color: white;
+}
+
+header {
+    text-align: center;
+    padding: 15px;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+    padding: 10px 15px;
+    flex-wrap: wrap;
+}
+
+.topbar .user-info {
+    font-size: 14px;
+    opacity: 0.95;
+}
+
+.nav {
+    display: flex;
+    justify-content: space-around;
+    background: rgba(255,255,255,0.1);
+    flex-wrap: wrap;
+}
+
+.nav button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+}
+
+.nav button.active {
+    background: rgba(255,255,255,0.2);
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 15px;
+}
+
+.card {
+    background: rgba(255,255,255,0.08);
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+}
+
+.auth-wrap {
+    max-width: 420px;
+    margin: 40px auto;
+    padding: 15px;
+}
+
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border-radius: 8px;
+    border: none;
+    box-sizing: border-box;
+}
+
+button {
+    padding: 8px 12px;
+    margin-top: 8px;
+    border-radius: 8px;
+    border: none;
+    background: #00c853;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.92;
+}
+
+.delete {
+    background: red;
+    font-size: 12px;
+    margin-left: 8px;
+}
+
+.edit {
+    background: #ff9800;
+    font-size: 12px;
+    margin-left: 8px;
+}
+
+.secondary {
+    background: #1976d2;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.player, .ranking-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+    gap: 10px;
+    background: rgba(255,255,255,0.08);
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+.player-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.day {
+    margin-top: 10px;
+    background: rgba(255,255,255,0.1);
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.winner {
+    color: gold;
+    font-weight: bold;
+}
+
+.small {
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.message {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.08);
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.auth-switch {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.auth-switch button {
+    flex: 1;
+}
+
+.auth-title {
+    margin: 0 0 10px 0;
+}
+
+.loading-wrap {
+    max-width: 420px;
+    margin: 40px auto;
+    padding: 15px;
+}
+
+.loading-text {
+    text-align: center;
+    font-size: 16px;
+    opacity: 0.95;
+}
+
+@media (max-width: 700px) {
+    .player, .ranking-item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .player-actions {
+        width: 100%;
+    }
+
+    .player-actions button {
+        flex: 1;
+    }
+
+    .topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>💩 Cagabrasileirão 💩</header>
+
+<!-- TELA DE CARREGAMENTO -->
+<div id="loadingScreen" class="loading-wrap">
+    <div class="card">
+        <div class="loading-text">Verificando login...</div>
+    </div>
+</div>
+
+<!-- TELA DE LOGIN / CADASTRO -->
+<div id="authScreen" class="auth-wrap hidden">
+    <div class="card">
+        <div class="auth-switch">
+            <button id="showLoginBtn" class="secondary" onclick="showAuthMode('login')">Entrar</button>
+            <button id="showRegisterBtn" onclick="showAuthMode('register')">Criar conta</button>
+        </div>
+
+        <h3 id="authTitle" class="auth-title">Entrar</h3>
+
+        <input id="email" type="email" placeholder="Seu email">
+        <input id="senha" type="password" placeholder="Sua senha">
+
+        <button id="authActionBtn" onclick="login()">Entrar</button>
+
+        <div id="authMessage" class="message hidden"></div>
+    </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen" class="hidden">
+    <div class="topbar">
+        <div class="user-info">
+            Logado como: <strong id="currentUserEmail">-</strong>
+        </div>
+        <button class="secondary" onclick="logout()">Sair</button>
+    </div>
+
+    <div class="nav">
+        <button onclick="showTab('players')" id="btnPlayers" class="active">👤 Participantes</button>
+        <button onclick="showTab('registro')" id="btnRegistro">💩 Registrar</button>
+        <button onclick="showTab('ranking')" id="btnRanking">🏆 Ranking</button>
+        <button onclick="showTab('ano')" id="btnAno">📅 2026</button>
+    </div>
+
+    <div class="container">
+
+        <div id="playersTab" class="card">
+            <h3>Adicionar Participante</h3>
+            <input id="nome" placeholder="Nome">
+            <button onclick="addPlayer()">Adicionar</button>
+
+            <h3>Lista</h3>
+            <div id="players"></div>
+        </div>
+
+        <div id="registroTab" class="card hidden">
+            <h3>Registrar cagada</h3>
+            <select id="playerSelect"></select>
+            <input type="date" id="data">
+            <input type="number" id="qtd" placeholder="Quantidade">
+            <button onclick="registrar()">Registrar</button>
+        </div>
+
+        <div id="rankingTab" class="hidden">
+            <div class="card">
+                <h3>Ranking (mês atual)</h3>
+                <div id="ranking"></div>
+            </div>
+
+            <div class="card">
+                <h3>Histórico</h3>
+                <div id="history"></div>
+            </div>
+        </div>
+
+        <div id="anoTab" class="hidden">
+            <div class="card">
+                <h3>🏆 Temporada 2026</h3>
+                <div id="ano"></div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyBBeXt1ZHR9MS8FKZFACUx8bDMdV-ZVjbA",
+  authDomain: "cagabrasileirao.firebaseapp.com",
+  databaseURL: "https://cagabrasileirao-default-rtdb.firebaseio.com/",
+  projectId: "cagabrasileirao",
+  storageBucket: "cagabrasileirao.firebasestorage.app",
+  messagingSenderId: "261626894848",
+  appId: "1:261626894848:web:1c3b0ad77d3e4b1e896e5",
+  measurementId: "G-G95N395Y97"
+});
+
+const auth = firebase.auth();
+const db = firebase.database();
+const playersRef = db.ref("players");
+const registrosRef = db.ref("registros");
+
+let players = {};
+let registros = {};
+let currentUser = null;
+let authMode = "login";
+let authChecked = false;
+
+document.getElementById("data").valueAsDate = new Date();
+
+// ===== AUTH =====
+function showAuthMessage(text) {
+    const box = document.getElementById("authMessage");
+    box.textContent = text;
+    box.classList.remove("hidden");
+}
+
+function clearAuthMessage() {
+    const box = document.getElementById("authMessage");
+    box.textContent = "";
+    box.classList.add("hidden");
+}
+
+function getFriendlyAuthError(e, mode = "login") {
+    const code = e && e.code ? e.code : "";
+    const message = e && e.message ? e.message : "";
+
+    if (
+        code === "auth/invalid-login-credentials" ||
+        code === "auth/user-not-found" ||
+        code === "auth/wrong-password" ||
+        code === "auth/invalid-credential" ||
+        message.includes("INVALID_LOGIN_CREDENTIALS")
+    ) {
+        return "Email ou senha incorretos. Se essa conta ainda não existe, clique em 'Criar conta' primeiro.";
+    }
+
+    if (code === "auth/email-already-in-use") {
+        return "Esse email já está cadastrado. Clique em 'Entrar'.";
+    }
+
+    if (code === "auth/invalid-email") {
+        return "Esse email é inválido.";
+    }
+
+    if (code === "auth/weak-password") {
+        return "A senha é muito fraca. Use pelo menos 6 caracteres.";
+    }
+
+    if (code === "auth/missing-password") {
+        return "Digite uma senha.";
+    }
+
+    if (code === "auth/network-request-failed") {
+        return "Falha de conexão. Verifique sua internet.";
+    }
+
+    if (code === "auth/too-many-requests") {
+        return "Muitas tentativas. Aguarde um pouco e tente novamente.";
+    }
+
+    if (code === "auth/api-key-not-valid") {
+        return "A chave do Firebase está inválida.";
+    }
+
+    if (mode === "register") {
+        return "Não foi possível criar a conta. Verifique email, senha e as configurações do Firebase.";
+    }
+
+    return "Não foi possível entrar. Verifique email e senha.";
+}
+
+function showAuthMode(mode) {
+    authMode = mode;
+    clearAuthMessage();
+
+    const title = document.getElementById("authTitle");
+    const actionBtn = document.getElementById("authActionBtn");
+    const loginBtn = document.getElementById("showLoginBtn");
+    const registerBtn = document.getElementById("showRegisterBtn");
+
+    if (mode === "login") {
+        title.textContent = "Entrar";
+        actionBtn.textContent = "Entrar";
+        actionBtn.onclick = login;
+        loginBtn.classList.add("secondary");
+        registerBtn.classList.remove("secondary");
+    } else {
+        title.textContent = "Criar conta";
+        actionBtn.textContent = "Criar conta";
+        actionBtn.onclick = registerUser;
+        registerBtn.classList.add("secondary");
+        loginBtn.classList.remove("secondary");
+    }
+}
+
+function registerUser() {
+    const email = document.getElementById("email").value.trim();
+    const senha = document.getElementById("senha").value;
+
+    if (!email || !senha) {
+        showAuthMessage("Preencha email e senha.");
+        return;
+    }
+
+    auth.createUserWithEmailAndPassword(email, senha)
+        .then(() => {
+            clearAuthMessage();
+        })
+        .catch((e) => {
+            showAuthMessage(getFriendlyAuthError(e, "register"));
+        });
+}
+
+function login() {
+    const email = document.getElementById("email").value.trim();
+    const senha = document.getElementById("senha").value;
+
+    if (!email || !senha) {
+        showAuthMessage("Preencha email e senha.");
+        return;
+    }
+
+    auth.signInWithEmailAndPassword(email, senha)
+        .then(() => {
+            clearAuthMessage();
+        })
+        .catch((e) => {
+            showAuthMessage(getFriendlyAuthError(e, "login"));
+        });
+}
+
+function logout() {
+    auth.signOut();
+}
+
+function updateScreenState() {
+    const loading = document.getElementById("loadingScreen");
+    const authScreen = document.getElementById("authScreen");
+    const appScreen = document.getElementById("appScreen");
+
+    if (!authChecked) {
+        loading.classList.remove("hidden");
+        authScreen.classList.add("hidden");
+        appScreen.classList.add("hidden");
+        return;
+    }
+
+    loading.classList.add("hidden");
+
+    if (currentUser) {
+        authScreen.classList.add("hidden");
+        appScreen.classList.remove("hidden");
+        document.getElementById("currentUserEmail").textContent = currentUser.email || "sem email";
+    } else {
+        appScreen.classList.add("hidden");
+        authScreen.classList.remove("hidden");
+        document.getElementById("currentUserEmail").textContent = "-";
+    }
+}
+
+auth.onAuthStateChanged((user) => {
+    currentUser = user;
+    authChecked = true;
+    updateScreenState();
+
+    if (user) {
+        render();
+    }
+});
+
+// ===== ABAS =====
+function showTab(tab){
+    const playersTab = document.getElementById("playersTab");
+    const registroTab = document.getElementById("registroTab");
+    const rankingTab = document.getElementById("rankingTab");
+    const anoTab = document.getElementById("anoTab");
+
+    const btnPlayers = document.getElementById("btnPlayers");
+    const btnRegistro = document.getElementById("btnRegistro");
+    const btnRanking = document.getElementById("btnRanking");
+    const btnAno = document.getElementById("btnAno");
+
+    playersTab.classList.add("hidden");
+    registroTab.classList.add("hidden");
+    rankingTab.classList.add("hidden");
+    anoTab.classList.add("hidden");
+
+    btnPlayers.classList.remove("active");
+    btnRegistro.classList.remove("active");
+    btnRanking.classList.remove("active");
+    btnAno.classList.remove("active");
+
+    if(tab==="players"){ playersTab.classList.remove("hidden"); btnPlayers.classList.add("active"); }
+    if(tab==="registro"){ registroTab.classList.remove("hidden"); btnRegistro.classList.add("active"); }
+    if(tab==="ranking"){ rankingTab.classList.remove("hidden"); btnRanking.classList.add("active"); }
+    if(tab==="ano"){ anoTab.classList.remove("hidden"); btnAno.classList.add("active"); }
+}
+
+// ===== HELPERS =====
+function getPlayerData(playerValue) {
+    if (playerValue && typeof playerValue === "object") return playerValue;
+    return { nome: String(playerValue || ""), uid: null, ownerEmail: null };
+}
+
+function getRegistroData(registroValue) {
+    if (registroValue && typeof registroValue === "object") return registroValue;
+    return { nome: "", qtd: 0, data: "", uid: null, ownerEmail: null };
+}
+
+function canCurrentUserEdit(item) {
+    return !!(authChecked && currentUser && item && item.uid === currentUser.uid);
+}
+
+function ensureLoggedIn() {
+    if (!authChecked || !currentUser) {
+        alert("Você precisa estar logado.");
+        return false;
+    }
+    return true;
+}
+
+function formatMesBr(yyyyMm) {
+    const [ano, mes] = yyyyMm.split("-");
+    const nomes = [
+        "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+        "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    ];
+    return `${nomes[Number(mes) - 1] || yyyyMm} de ${ano}`;
+}
+
+// ===== PARTICIPANTES =====
+function addPlayer(){
+    if (!ensureLoggedIn()) return;
+
+    let nomeInput = document.getElementById("nome");
+    let nome = nomeInput.value.trim();
+    if(!nome) return;
+
+    playersRef.push({
+        nome: nome,
+        uid: currentUser.uid,
+        ownerEmail: currentUser.email || ""
+    });
+
+    nomeInput.value = "";
+}
+
+function removePlayer(id){
+    if (!ensureLoggedIn()) return;
+
+    const player = getPlayerData(players[id]);
+
+    if(!canCurrentUserEdit(player)){
+        alert("Você não pode excluir um participante criado por outra conta.");
+        return;
+    }
+
+    if(!confirm("Tem certeza que quer excluir?")) return;
+
+    const oldName = player.nome;
+    playersRef.child(id).remove();
+
+    Object.entries(registros).forEach(([key, rawRegistro])=>{
+        const registro = getRegistroData(rawRegistro);
+        if(registro.nome === oldName && registro.uid === currentUser.uid){
+            registrosRef.child(key).remove();
+        }
+    });
+}
+
+function editPlayer(id){
+    if (!ensureLoggedIn()) return;
+
+    const player = getPlayerData(players[id]);
+
+    if(!canCurrentUserEdit(player)){
+        alert("Você não pode editar um participante criado por outra conta.");
+        return;
+    }
+
+    let novoNome = prompt("Digite o novo nome do competidor:", player.nome);
+    if(novoNome === null) return;
+
+    novoNome = novoNome.trim();
+    if(!novoNome) return;
+
+    const nomeAntigo = player.nome;
+
+    playersRef.child(id).update({
+        nome: novoNome
+    });
+
+    Object.entries(registros).forEach(([key, rawRegistro])=>{
+        const registro = getRegistroData(rawRegistro);
+        if(registro.nome === nomeAntigo && registro.uid === currentUser.uid){
+            registrosRef.child(key).update({ nome: novoNome });
+        }
+    });
+}
+
+// ===== REGISTROS =====
+function registrar(){
+    if (!ensureLoggedIn()) return;
+
+    let nome = document.getElementById("playerSelect").value;
+    let qtd = parseInt(document.getElementById("qtd").value);
+    let data = document.getElementById("data").value;
+
+    if(!nome || !qtd || !data) return;
+
+    registrosRef.push({
+        nome,
+        qtd,
+        data,
+        uid: currentUser.uid,
+        ownerEmail: currentUser.email || ""
+    });
+
+    document.getElementById("qtd").value = "";
+}
+
+function removeRegistro(id){
+    if (!ensureLoggedIn()) return;
+
+    const registro = getRegistroData(registros[id]);
+
+    if(!canCurrentUserEdit(registro)){
+        alert("Você não pode excluir um registro criado por outra conta.");
+        return;
+    }
+
+    if(!confirm("Tem certeza que quer excluir?")) return;
+    registrosRef.child(id).remove();
+}
+
+function editRegistro(id){
+    if (!ensureLoggedIn()) return;
+
+    const registro = getRegistroData(registros[id]);
+
+    if(!canCurrentUserEdit(registro)){
+        alert("Você não pode editar um registro criado por outra conta.");
+        return;
+    }
+
+    let novaQtd = prompt("Digite a nova quantidade:", registro.qtd);
+    if(novaQtd === null) return;
+
+    novaQtd = parseInt(novaQtd);
+    if(!novaQtd || novaQtd < 1) return;
+
+    registrosRef.child(id).update({
+        qtd: novaQtd
+    });
+}
+
+// ===== RENDER =====
+function render(){
+    if (!authChecked || !currentUser) return;
+
+    let playersDiv = document.getElementById("players");
+    let select = document.getElementById("playerSelect");
+    let ranking = document.getElementById("ranking");
+    let history = document.getElementById("history");
+    let ano = document.getElementById("ano");
+
+    playersDiv.innerHTML = "";
+    select.innerHTML = "";
+    ranking.innerHTML = "";
+    history.innerHTML = "";
+    ano.innerHTML = "";
+
+    // PARTICIPANTES
+    Object.entries(players).forEach(([id, rawPlayer])=>{
+        const player = getPlayerData(rawPlayer);
+
+        playersDiv.innerHTML += `
+        <div class="player">
+            <div>
+                <div>${player.nome}</div>
+                <div class="small">${player.ownerEmail ? "Criado por: " + player.ownerEmail : "Registro antigo sem dono"}</div>
+            </div>
+            <div class="player-actions">
+                ${canCurrentUserEdit(player) ? `<button class="edit" onclick="editPlayer('${id}')">Editar</button>` : ""}
+                ${canCurrentUserEdit(player) ? `<button class="delete" onclick="removePlayer('${id}')">X</button>` : ""}
+            </div>
+        </div>`;
+
+        select.innerHTML += `<option>${player.nome}</option>`;
+    });
+
+    // RANKING SOMENTE DO MÊS ATUAL
+    let total = {};
+    Object.values(players).forEach(rawPlayer => {
+        const player = getPlayerData(rawPlayer);
+        total[player.nome] = 0;
+    });
+
+    let hoje = new Date();
+    let mesAtual = hoje.toISOString().slice(0,7);
+
+    Object.values(registros).forEach(rawRegistro=>{
+        const registro = getRegistroData(rawRegistro);
+
+        if(!registro.data || !registro.data.startsWith(mesAtual)) return;
+
+        if(total[registro.nome] !== undefined){
+            total[registro.nome] += Number(registro.qtd || 0);
+        }
+    });
+
+    Object.entries(total)
+    .sort((a,b)=>b[1]-a[1])
+    .forEach(r=>{
+        ranking.innerHTML += `<div class="ranking-item"><span>${r[0]}</span><span>${r[1]} 💩</span></div>`;
+    });
+
+    // HISTÓRICO
+    let dias = {};
+    Object.entries(registros).forEach(([id, rawRegistro])=>{
+        const registro = getRegistroData(rawRegistro);
+        if(!dias[registro.data]) dias[registro.data] = [];
+        dias[registro.data].push({ id, ...registro });
+    });
+
+    Object.keys(dias).sort().forEach(d=>{
+        history.innerHTML += `
+        <div class="day">
+            <b>${d}</b>
+            ${dias[d].map(r=>`
+                <div class="player">
+                    <div>
+                        <div>${r.nome}: ${r.qtd}</div>
+                        <div class="small">${r.ownerEmail ? "Criado por: " + r.ownerEmail : "Registro antigo sem dono"}</div>
+                    </div>
+                    <div class="player-actions">
+                        ${canCurrentUserEdit(r) ? `<button class="edit" onclick="editRegistro('${r.id}')">Editar</button>` : ""}
+                        ${canCurrentUserEdit(r) ? `<button class="delete" onclick="removeRegistro('${r.id}')">X</button>` : ""}
+                    </div>
+                </div>
+            `).join("")}
+        </div>`;
+    });
+
+    // TEMPORADA 2026
+    let meses = {};
+
+    Object.values(registros).forEach(rawRegistro=>{
+        const registro = getRegistroData(rawRegistro);
+
+        if(!registro.data || !registro.data.startsWith("2026")) return;
+
+        let mes = registro.data.slice(0,7);
+
+        if(!meses[mes]) meses[mes] = {};
+        if(!meses[mes][registro.nome]) meses[mes][registro.nome] = 0;
+
+        meses[mes][registro.nome] += Number(registro.qtd || 0);
+    });
+
+    Object.keys(meses).sort().forEach(m=>{
+        let lista = Object.entries(meses[m]).sort((a,b)=>b[1]-a[1]);
+        let vencedor = lista[0];
+
+        ano.innerHTML += `
+        <div class="day">
+            <b>${formatMesBr(m)}</b><br>
+            ${vencedor ? `🏆 <span class="winner">${vencedor[0]} (${vencedor[1]})</span>` : ""}
+            ${lista.map(p=>`<div>${p[0]}: ${p[1]}</div>`).join("")}
+        </div>`;
+    });
+}
+
+// ===== FIREBASE LISTENERS =====
+playersRef.on("value", snap=>{
+    players = snap.val() || {};
+    render();
+});
+
+registrosRef.on("value", snap=>{
+    registros = snap.val() || {};
+    render();
+});
+
+// inicia na tela de login
+showAuthMode("login");
+updateScreenState();
+</script>
+
+</body>
+</html>
